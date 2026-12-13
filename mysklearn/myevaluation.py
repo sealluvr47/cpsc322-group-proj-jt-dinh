@@ -99,7 +99,7 @@ def kfold_split(X, n_splits=5, random_state=None, shuffle=False):
         start = end
     return folds
 
-# BONUS function
+
 def stratified_kfold_split(X, y, n_splits=5, random_state=None, shuffle=False):
     """Split dataset into stratified cross validation folds.
 
@@ -121,33 +121,44 @@ def stratified_kfold_split(X, y, n_splits=5, random_state=None, shuffle=False):
         Loosely based on sklearn's StratifiedKFold split():
             https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.StratifiedKFold.html#sklearn.model_selection.StratifiedKFold
     """
+    
+    label_groups = {}
 
-    indices = list(range(len(X)))
-    if shuffle: 
-        rand_num_gen = np.random.default_rng(random_state)
-        rand_num_gen.shuffle(indices)
+    for i, label in enumerate(y):
+        if label not in label_groups:
+            label_groups[label] = []
+        label_groups[label].append(i)
 
-    groups = {}
-    for i in indices:
-        pass
+    test_folds = [[] for _ in range(n_splits)]
 
+    if shuffle:
+        rng = np.random.default_rng(random_state)
+
+    # Distribute each class across the folds
+    fold_index = 0
+
+    for group in label_groups.values():
+        if shuffle:
+            rng.shuffle(group)
+
+        for index in group:
+            test_folds[fold_index % n_splits].append(index)
+            fold_index += 1
+
+    if shuffle:
+        rng.shuffle(test_folds)
+
+    # Create training and testing indices
     folds = []
-    start = 0
 
-    for i in range(n_splits):
-        fold_size = row_for_fold
-        if i < remainder:
-            fold_size += 1 # update for extra rows
+    for test in test_folds:
+        test.sort()
+        test_set = set(test)
 
-        end = start + fold_size
+        train = [i for i in range(len(X)) if i not in test_set]
+        folds.append((train, test))
 
-        test_indices = indices[start:end]
-        train_indicies = indices[:start] + indices[end:]
-        folds.append((train_indicies, test_indices))
-
-        start = end
     return folds
-
 
 def bootstrap_sample(X, y=None, n_samples=None, random_state=None):
     """Split dataset into bootstrapped training set and out of bag test set.
