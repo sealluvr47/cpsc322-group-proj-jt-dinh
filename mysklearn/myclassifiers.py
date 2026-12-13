@@ -1,5 +1,8 @@
+import copy
+import math
 import numpy as np
 from mysklearn import myutils
+
 
 class MySimpleLinearRegressor:
     """
@@ -18,7 +21,7 @@ class MySimpleLinearRegressor:
             https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LinearRegression.html
         Terminology: instance = sample = row and attribute = feature = column
     """
-
+   
     def __init__(self, slope=None, intercept=None):
         
         """
@@ -52,7 +55,7 @@ class MySimpleLinearRegressor:
         - Using a "list of list" structure keeps the interface consistent with multi-feature datasets.
 
         """
-        X_train = [x[0] for x in X_train]
+        X_train = [x[0] for x in X_train] # convert 2D list with 1 col to 1D list
         self.slope, self.intercept = MySimpleLinearRegressor.compute_slope_intercept(X_train,
             y_train)
 
@@ -73,8 +76,9 @@ class MySimpleLinearRegressor:
             raise ValueError("Model is not fitted yet. Call fit() before predict().")
         
         return [self.slope * x[0] + self.intercept for x in X_test]
+    
 
-    @staticmethod
+    @staticmethod # decorator to denote this is a static (class-level) method
     def compute_slope_intercept(x, y):
         """
         Compute slope (m) and intercept (b) using least squares.
@@ -94,9 +98,10 @@ class MySimpleLinearRegressor:
         mean_y = np.mean(y)
         m = sum((x[i] - mean_x) * (y[i] - mean_y) for i in range(len(x))) \
             / sum((x[i] - mean_x) ** 2 for i in range(len(x)))
-
+        # y = mx + b => y - mx
         b = mean_y - m * mean_x
         return m, b
+
 
 class MySimpleLinearRegressionClassifier:
     """Represents a simple linear regression classifier that discretizes
@@ -133,7 +138,7 @@ class MySimpleLinearRegressionClassifier:
             y_train(list of obj): The target y values (parallel to X_train)
                 The shape of y_train is n_train_samples
         """
-        self.regressor = MySimpleLinearRegressor()
+        self.regressor = MySimpleLinearRegressor() # create the regressor (predictor)
         self.regressor.fit(X_train, y_train)
 
     def predict(self, X_test):
@@ -147,11 +152,11 @@ class MySimpleLinearRegressionClassifier:
         Returns:
             y_predicted(list of obj): The predicted target y values (parallel to X_test)
         """
-        predictions = self.regressor.predict(X_test)
+        predictions = self.regressor.predict(X_test) # get predictions
 
         y_predicted = [] 
         for prediction in predictions: 
-            labels = self.discretizer(prediction)
+            labels = self.discretizer(prediction) # checks for low/high
             y_predicted.append(labels)
 
         return y_predicted
@@ -172,7 +177,6 @@ class MyKNeighborsClassifier:
         Terminology: instance = sample = row and attribute = feature = column
         Assumes data has been properly normalized before use.
     """
-
     def __init__(self, n_neighbors=3):
         """Initializer for MyKNeighborsClassifier.
 
@@ -219,15 +223,15 @@ class MyKNeighborsClassifier:
             distances.append([]) 
             neighbors.append([])
             x_y_pairs = []
-            for index in range(len(self.X_train)):
+            for index in range(len(self.X_train)): # while there are points to train, train and compute distances
                 point_to_train = self.X_train[index]
-                distance = myutils.compute_euclidean_distance(point_to_test, point_to_train)
+                distance = myutils.compute_euclidean_distance(point_to_test, point_to_train) # compute distance from test point and training point 
 
-                x_y_pairs.append([distance,index])
+                x_y_pairs.append([distance,index]) # update point values
 
-            x_y_pairs.sort(key=lambda pair: pair[0])
+            x_y_pairs.sort(key=lambda pair: pair[0]) # compares the distance in each pair
 
-
+            # grabs closest points, adds them return list 
             for distance, index in x_y_pairs[:self.n_neighbors]:
                 distances[-1].append(distance)
                 neighbors[-1].append(index) 
@@ -247,26 +251,27 @@ class MyKNeighborsClassifier:
         distances, neighbors = self.kneighbors(X_test)
         y_predicted = []
 
-        for neighbor in neighbors:
+        for neighbor in neighbors: # neighbor indexes
             labels = {}
 
-            for index in neighbor:
+            for index in neighbor: # count labels
                 label = self.y_train[index]
 
                 if label not in labels:
-                    labels[label] = 0
-                labels[label] += 1
+                    labels[label] = 0 # start
+                labels[label] += 1 # add to 
 
             highest_count = 0
             most_common_label = None
 
-            for label in labels:
+            for label in labels: # visit each label
                 if labels[label] > highest_count:
-                    highest_count = labels[label]
-                    most_common_label = label
+                    highest_count = labels[label] # save largest count
+                    most_common_label = label # actual label
 
             y_predicted.append(most_common_label)
         return y_predicted
+        
 
 class MyDummyClassifier:
     """Represents a "dummy" classifier using the "most_frequent" strategy.
@@ -283,7 +288,6 @@ class MyDummyClassifier:
         Loosely based on sklearn's DummyClassifier:
             https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html
     """
-
     def __init__(self):
         """Initializer for DummyClassifier.
 
@@ -314,6 +318,7 @@ class MyDummyClassifier:
                 highest_count = labels[label]
                 self.most_common_label = label
 
+
     def predict(self, X_test):
         """Makes predictions for test instances in X_test.
 
@@ -331,6 +336,7 @@ class MyDummyClassifier:
 
         return y_pred
 
+
 class MyNaiveBayesClassifier:
     """Represents a Naive Bayes classifier.
 
@@ -345,7 +351,6 @@ class MyNaiveBayesClassifier:
         You may add additional instance attributes if you would like, just be sure to update this docstring
         Terminology: instance = sample = row and attribute = feature = column
     """
-
     def __init__(self):
         """Initializer for MyNaiveBayesClassifier.
         """
@@ -367,7 +372,50 @@ class MyNaiveBayesClassifier:
             You are free to choose the most appropriate data structures for storing the priors
                 and conditionals.
         """
-        pass
+        # count labels
+        labels = {}
+        for label in y_train:
+            if label not in labels:
+                labels[label] = 0
+            labels[label] += 1
+
+        # compute priors
+        self.priors = {}
+        total_samples = len(y_train)
+        for label in labels:
+            self.priors[label] = labels[label] / total_samples
+
+        # find posssible attribute values for each feature
+        number_of_features = len(X_train[0])
+        attribute_values = []
+        for column_index in range(number_of_features):
+            values_in_column = []
+            for row in X_train:
+                value = row[column_index]
+                if value not in values_in_column:
+                    values_in_column.append(value)
+            attribute_values.append(values_in_column)
+
+        #compute conditionals
+        self.conditionals = {}
+        for label in labels:
+            self.conditionals[label] = []
+
+            for column_index in range(number_of_features):
+                value_counts = {}
+                for value in attribute_values[column_index]:
+                    value_counts[value] = 0
+
+                for row_index in range(len(X_train)):
+                    if y_train[row_index] == label:
+                        value = X_train[row_index][column_index]
+                        value_counts[value] += 1
+
+                value_probabilities = {}
+                for value in value_counts:
+                    value_probabilities[value] = value_counts[value] / labels[label]
+
+                self.conditionals[label].append(value_probabilities)
 
     def predict(self, X_test):
         """Makes predictions for test instances in X_test.
@@ -379,4 +427,101 @@ class MyNaiveBayesClassifier:
         Returns:
             y_predicted(list of obj): The predicted target y values (parallel to X_test)
         """
-        return []
+        y_predicted = []
+        for test_instance in X_test:
+            max_prob = -1
+            predicted_label = None
+            for label in self.priors:
+                prob = self.priors[label]
+                for i, value in enumerate(test_instance):
+                    if value in self.conditionals[label][i]:
+                        prob *= self.conditionals[label][i][value]
+                if prob > max_prob:
+                    max_prob = prob
+                    predicted_label = label
+            y_predicted.append(predicted_label)
+        return y_predicted
+
+
+class MyDecisionTreeClassifier:
+    """Represents a decision tree classifier.
+
+    Attributes:
+        X_train(list of list of obj): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+        y_train(list of obj): The target y values (parallel to X_train).
+            The shape of y_train is n_samples
+        tree(nested list): The extracted tree model.
+
+    Notes:
+        Loosely based on sklearn's DecisionTreeClassifier:
+            https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeClassifier.html
+        Terminology: instance = sample = row and attribute = feature = column
+    """
+    def __init__(self):
+        """Initializer for MyDecisionTreeClassifier.
+        """
+        self.X_train = None
+        self.y_train = None
+        self.tree = None
+        # adds
+        self.header = None
+        self.attribute_domains = None
+
+    def fit(self, X_train, y_train):
+        """Fits a decision tree classifier to X_train and y_train using the TDIDT
+        (top down induction of decision tree) algorithm.
+
+        Args:
+            X_train(list of list of obj): The list of training instances (samples).
+                The shape of X_train is (n_train_samples, n_features)
+            y_train(list of obj): The target y values (parallel to X_train)
+                The shape of y_train is n_train_samples
+
+        Notes:
+            Since TDIDT is an eager learning algorithm, this method builds a decision tree model
+                from the training data.
+            Build a decision tree using the nested list representation described in class.
+            On a majority vote tie, choose first attribute value based on attribute domain ordering.
+            Store the tree in the tree attribute.
+            Use attribute indexes to construct default attribute names (e.g. "att0", "att1", ...).
+        """
+        self.X_train = X_train
+        self.y_train = y_train
+
+        header = []
+        for i in range(len(X_train[0])):
+            header.append("att" + str(i))
+        self.header = header
+
+        attribute_domains = {}
+        for i in range(len(X_train[0])):
+            att_values = set()
+            for row in X_train:
+                att_values.add(row[i])
+            attribute_domains[header[i]] = list(att_values)
+            attribute_domains[header[i]].sort() 
+        self.attribute_domains = attribute_domains
+
+        train = []
+        for i in range(len(X_train)):
+            train.append(X_train[i] + [y_train[i]])
+        myutils.header = self.header
+        myutils.attribute_domains = self.attribute_domains
+        self.tree  = myutils.tdidt(train, header.copy())
+
+    def predict(self, X_test):
+        """Makes predictions for test instances in X_test.
+
+        Args:
+            X_test(list of list of obj): The list of testing samples
+                The shape of X_test is (n_test_samples, n_features)
+
+        Returns:
+            y_predicted(list of obj): The predicted target y values (parallel to X_test)
+        """
+        myutils.header = self.header
+        y_predicted = []
+        for instance in X_test:
+            y_predicted.append(myutils.tdidt_predict(self.tree, instance))
+        return y_predicted

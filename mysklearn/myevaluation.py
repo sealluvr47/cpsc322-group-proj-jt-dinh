@@ -1,5 +1,6 @@
+import numpy as np # use numpy's random number generation
 import math
-import numpy as np
+
 from mysklearn import myutils
 
 def train_test_split(X, y, test_size=0.33, random_state=None, shuffle=True):
@@ -30,18 +31,18 @@ def train_test_split(X, y, test_size=0.33, random_state=None, shuffle=True):
             https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html
     """
     indices = list(range(len(X)))
-    if shuffle:
+    if shuffle: # mix before splitting
         rand_num_generated = np.random.default_rng(random_state) 
         rand_num_generated.shuffle(indices)
 
-    if isinstance(test_size, float):
-        test_size = math.ceil(len(X) * test_size)
+    if isinstance(test_size, float): # check within range
+        test_size = math.ceil(len(X) * test_size) # round up kinda like a for loop
 
-    split_index = len(X) - test_size
-    train_indices = indices[:split_index]
-    test_indices = indices[split_index:]
+    split_index = len(X) - test_size # spliting rows into training & testing
+    train_indices = indices[:split_index] # first half
+    test_indices = indices[split_index:] # second
 
-
+    # returns
     X_train = [X[i] for i in train_indices]
     y_train = [y[i] for i in train_indices]
     X_test = [X[i] for i in test_indices]
@@ -77,7 +78,7 @@ def kfold_split(X, n_splits=5, random_state=None, shuffle=False):
         rand_num_gen = np.random.default_rng(random_state)
         rand_num_gen.shuffle(indices)
 
-
+    # calculate num of rows for each fold
     row_for_fold = len(X) // n_splits
     remainder = len(X) % n_splits 
 
@@ -87,7 +88,7 @@ def kfold_split(X, n_splits=5, random_state=None, shuffle=False):
     for i in range(n_splits):
         fold_size = row_for_fold
         if i < remainder:
-            fold_size += 1
+            fold_size += 1 # update for extra rows
 
         end = start + fold_size
 
@@ -98,6 +99,7 @@ def kfold_split(X, n_splits=5, random_state=None, shuffle=False):
         start = end
     return folds
 
+# BONUS function
 def stratified_kfold_split(X, y, n_splits=5, random_state=None, shuffle=False):
     """Split dataset into stratified cross validation folds.
 
@@ -135,7 +137,7 @@ def stratified_kfold_split(X, y, n_splits=5, random_state=None, shuffle=False):
     for i in range(n_splits):
         fold_size = row_for_fold
         if i < remainder:
-            fold_size += 1
+            fold_size += 1 # update for extra rows
 
         end = start + fold_size
 
@@ -145,6 +147,7 @@ def stratified_kfold_split(X, y, n_splits=5, random_state=None, shuffle=False):
 
         start = end
     return folds
+
 
 def bootstrap_sample(X, y=None, n_samples=None, random_state=None):
     """Split dataset into bootstrapped training set and out of bag test set.
@@ -171,29 +174,30 @@ def bootstrap_sample(X, y=None, n_samples=None, random_state=None):
             as lists of instances using sampled indexes (use same indexes to build
             y_sample and y_out_of_bag)
     """
-
+    # Bootstrap Sampling (63.2% / 36.8% Rule)
     rand_num_gen = np.random.default_rng(random_state)
     samples_indices = []
     out_of_bag_indices = []
 
-    n_samples = len(X)
+    if n_samples is None: # only default to len(X) when the caller didn't pick a size
+        n_samples = len(X)
 
     selected = []
     for i in range(len(X)):
         selected.append(False)
 
-
+    # training set
     for i in range(n_samples):
-        index = rand_num_gen.integers(0, len(X))
-        samples_indices.append(index)
-        selected[index] = True
+        index = rand_num_gen.integers(0, len(X)) # choose an random index
+        samples_indices.append(index) # add that index
+        selected[index] = True # update
 
-
+    # testing set
     for i in range(len(X)): 
         if not selected[i]:
             out_of_bag_indices.append(i)
 
-
+    # update training and testing sample sets
     X_samples = [] 
     for index in samples_indices:
         X_samples.append(X[index])
@@ -201,6 +205,9 @@ def bootstrap_sample(X, y=None, n_samples=None, random_state=None):
     X_out_of_bag = []
     for index in out_of_bag_indices:
         X_out_of_bag.append(X[index])
+
+    if y is None: # caller only wants X sampled
+        return X_samples, X_out_of_bag, None, None
 
     y_samples = []
     y_out_of_bag = []
@@ -211,6 +218,7 @@ def bootstrap_sample(X, y=None, n_samples=None, random_state=None):
         y_out_of_bag.append(y[index])
 
     return X_samples, X_out_of_bag, y_samples, y_out_of_bag
+
 
 def confusion_matrix(y_true, y_pred, labels):
     """Compute confusion matrix to evaluate the accuracy of a classification.
@@ -235,14 +243,14 @@ def confusion_matrix(y_true, y_pred, labels):
     confusion_matrix = []
 
     for i in range(len(labels)):
-        row = []
+        row = [] # add new row for each label
         for j in range(len(labels)):
-            row.append(0)
+            row.append(0) # add column
         confusion_matrix.append(row)
 
     for instance in range(len(y_true)):
-        row_index = labels.index(y_true[instance])
-        column_index = labels.index(y_pred[instance])
+        row_index = labels.index(y_true[instance]) # labels
+        column_index = labels.index(y_pred[instance]) # predications
 
         confusion_matrix[row_index][column_index] += 1 
     return confusion_matrix
@@ -269,35 +277,37 @@ def accuracy_score(y_true, y_pred, normalize=True):
 
     correct = 0
     for i in range(len(y_true)):
-        if y_true[i] == y_pred[i]:
+        if y_true[i] == y_pred[i]: # if match; correct increment
             correct +=1
-
+    # check for normalize
     if normalize == True:
         ans = correct/len(y_true)
         return ans
     else:
         return correct
 
+# random_subsample()
 def random_subsample(classifer, X, y, k=10, random_state = 0):
     total_accuracy = 0
     for i in range(k): 
         seed = random_state + i
-        X_train, X_test, y_train, y_test = train_test_split(X,y, test_size=1/3, random_state=seed)
+        X_train, X_test, y_train, y_test = train_test_split(X,y, test_size=1/3, random_state=seed) # split 2:1
 
         X_train_normalized, X_test_normalized = myutils.normalize_train_test(X_train, X_test)
-        classifer.fit(X_train_normalized, y_train)
-        y_pred = classifer.predict(X_test_normalized)
+        classifer.fit(X_train_normalized, y_train) # train classifer on the split
+        y_pred = classifer.predict(X_test_normalized) # predict test labels
         accuracy = accuracy_score(y_test, y_pred)
         total_accuracy += accuracy
 
-    average_accuracy = total_accuracy / k
-    error_rate = 1 - average_accuracy
+    average_accuracy = total_accuracy / k # calcualte average accuracy
+    error_rate = 1 - average_accuracy # calculate error 
 
     return average_accuracy, error_rate
 
-def cross_val_predict(classifer, X, y, k=10, random_state = 0):
+# cross_val_predict()
+def cross_val_predict(classifer, X, y, k=10, random_state = 0, normalize=True):
     folds = kfold_split(X, n_splits=k, random_state=random_state, shuffle=True)
-    predictions = []
+    predictions = [] # return val
     for i in range(len(X)):
         predictions.append(None)
 
@@ -306,17 +316,23 @@ def cross_val_predict(classifer, X, y, k=10, random_state = 0):
         X_test = []
         y_train = []
 
-        for index in train_indices:
+        for index in train_indices: # training set
             X_train.append(X[index])
             y_train.append(y[index])
 
         for index in test_indices:
-            X_test.append(X[index])
+            X_test.append(X[index]) # testing set
+
+        # normalize -- edited because of error when ran
+        if normalize: 
+            X_train_normalized, X_test_normalized = myutils.normalize_train_test(X_train, X_test)
+        else:
+            X_train_normalized = X_train
+            X_test_normalized = X_test
 
 
-        X_train_normalized, X_test_normalized = (myutils.normalize_train_test(X_train, X_test))
 
-
+        # train & predict
         classifer.fit(X_train_normalized,y_train)
         y_pred = classifer.predict(X_test_normalized)
 
@@ -326,22 +342,27 @@ def cross_val_predict(classifer, X, y, k=10, random_state = 0):
 
     return predictions
 
+# bootstrap_method()
 def bootstrap_method(classifer, X, y, k=10, random_state = 0):
     total_accuracy = 0
     for i in range(k): 
         seed = random_state + i
-        X_train, X_test, y_train, y_test = bootstrap_sample(X,y, random_state=seed)
+        X_train, X_test, y_train, y_test = bootstrap_sample(X,y, random_state=seed) # switched to bootstrap_sample
 
         X_train_normalized, X_test_normalized = myutils.normalize_train_test(X_train, X_test)
-        classifer.fit(X_train_normalized, y_train)
-        y_pred = classifer.predict(X_test_normalized)
+        classifer.fit(X_train_normalized, y_train) # train classifer on the split
+        y_pred = classifer.predict(X_test_normalized) # predict test labels
         accuracy = accuracy_score(y_test, y_pred)
         total_accuracy += accuracy
 
-    average_accuracy = total_accuracy / k
-    error_rate = 1 - average_accuracy
+    average_accuracy = total_accuracy / k # calcualte average accuracy
+    error_rate = 1 - average_accuracy # calculate error 
 
     return average_accuracy, error_rate
+
+
+
+
 
 def binary_precision_score(y_true, y_pred, labels=None, pos_label=None):
     """Compute the precision (for binary classification). The precision is the ratio tp / (tp + fp)
@@ -366,7 +387,26 @@ def binary_precision_score(y_true, y_pred, labels=None, pos_label=None):
         Loosely based on sklearn's precision_score():
             https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_score.html
     """
-    return 0.0
+    if labels is None:
+        labels = list(set(y_true))
+    if pos_label is None:
+        pos_label = labels[0]
+
+    tp = 0
+    fp = 0
+
+    for i in range(len(y_true)):
+        if y_pred[i] == pos_label:
+            if y_true[i] == pos_label:
+                tp += 1
+            else:
+                fp += 1
+
+    if tp + fp == 0:
+        return 0.0
+    precision = tp / (tp + fp)
+    return precision
+
 
 def binary_recall_score(y_true, y_pred, labels=None, pos_label=None):
     """Compute the recall (for binary classification). The recall is the ratio tp / (tp + fn) where tp is
@@ -391,7 +431,25 @@ def binary_recall_score(y_true, y_pred, labels=None, pos_label=None):
         Loosely based on sklearn's recall_score():
             https://scikit-learn.org/stable/modules/generated/sklearn.metrics.recall_score.html
     """
-    return 0.0
+    if labels is None:
+        labels = list(set(y_true))
+    if pos_label is None:
+        pos_label = labels[0]
+
+    tp = 0
+    fn = 0
+
+    for i in range(len(y_true)):
+        if y_true[i] == pos_label:
+            if y_pred[i] == pos_label:
+                tp += 1
+            else:
+                fn += 1
+
+    if tp + fn == 0:
+        return 0.0
+    recall = tp / (tp + fn)
+    return recall
 
 def binary_f1_score(y_true, y_pred, labels=None, pos_label=None):
     """Compute the F1 score (for binary classification), also known as balanced F-score or F-measure.
@@ -417,4 +475,31 @@ def binary_f1_score(y_true, y_pred, labels=None, pos_label=None):
         Loosely based on sklearn's f1_score():
             https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html
     """
-    return 0.0
+    precision = binary_precision_score(y_true, y_pred, labels, pos_label)
+    recall = binary_recall_score(y_true, y_pred, labels, pos_label)
+
+    if precision + recall == 0:
+        return 0.0
+    f1 = 2 * (precision * recall) / (precision + recall)
+    return f1
+
+def classification_report(y_true, y_pred, labels=None, pos_label=None):
+    if labels is None:
+        labels = list(set(y_true))
+        labels.sort()
+
+    report = {}
+    for label in labels:
+        precision = binary_precision_score(y_true, y_pred, labels, label)
+        recall = binary_recall_score(y_true, y_pred, labels, label)
+        f1 = binary_f1_score(y_true, y_pred, labels, label)
+
+        report[label] = {
+            "precision": precision,
+            "recall": recall,
+            "f1-score": f1,
+            "support": y_true.count(label)
+        }
+    return report
+
+    
