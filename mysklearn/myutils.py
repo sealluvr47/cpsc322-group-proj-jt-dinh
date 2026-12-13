@@ -56,6 +56,19 @@ def normalize_train_test(X_train_knn, X_test_knn):
 # globals
 header = []
 attribute_domains = {}
+
+def random_attribute_subset(attributes, F, rng):
+    """Randomly select F available attributes without replacement."""
+
+    # Make a copy to preserve the original attributes
+    candidates = attributes.copy()
+
+    # Randomly shuffle the available attributes
+    rng.shuffle(candidates)
+
+    # Select at most F attributes
+    return candidates[:F]
+
 # new funcs for PA7
 def select_attribute(instances, attributes):
     # TODO: implement the general Enew algorithm for attribute selection
@@ -109,7 +122,7 @@ def all_same_class(instances):
     # if the loop completes without finding differences, return True.
     return True 
 
-def tdidt(current_instances, available_attributes):
+def tdidt(current_instances, available_attributes, F=None, rng=None):
     
     #    Recursively building a decision tree using the TDIDT algorithm.
 
@@ -133,7 +146,19 @@ def tdidt(current_instances, available_attributes):
     # print("available attributes:", available_attributes)
     
     # select an attribute to split on
-    split_attribute = select_attribute(current_instances, available_attributes)
+# Select candidate attributes
+    if F is None:
+        candidates = available_attributes
+    else:
+        if rng is None:
+            rng = np.random.default_rng()
+
+        candidates = random_attribute_subset(
+        available_attributes, F, rng
+    )
+
+# Select the best candidate using entropy
+    split_attribute = select_attribute(current_instances, candidates)
     # print("splitting on:", split_attribute)
     available_attributes.remove(split_attribute) # can't split on this attribute again in this subtree
 
@@ -171,7 +196,7 @@ def tdidt(current_instances, available_attributes):
             return leaf
 
         else:
-            subtree = tdidt(att_partition, available_attributes.copy())
+            subtree = tdidt(att_partition, available_attributes.copy(), F, rng)
             if subtree[0] == "Leaf" and subtree[3] is None:
                 subtree[3] = len(current_instances)
             value_subtree.append(subtree)

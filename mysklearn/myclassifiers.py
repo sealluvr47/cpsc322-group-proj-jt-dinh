@@ -2,6 +2,7 @@ import copy
 import math
 import numpy as np
 from mysklearn import myutils
+from mysklearn import myevaluation
 
 
 class MySimpleLinearRegressor:
@@ -524,4 +525,164 @@ class MyDecisionTreeClassifier:
         y_predicted = []
         for instance in X_test:
             y_predicted.append(myutils.tdidt_predict(self.tree, instance))
+        return y_predicted
+
+class MyRandomForestClassifier:
+    """Random Forest classifier using randomized decision trees."""
+
+    def __init__(self, N=20, M=7, F=2, random_state=None):
+
+        # N is the total number of trees to generate.
+        # M is the number of best trees to keep.
+        # F is the number of random candidate attributes considered at each decision node.
+        self.N = N
+        self.M = M
+        self.F = F
+        self.random_state = random_state
+
+        # Store the selected trees and their validation scores.
+        self.trees = []
+        self.validation_scores = []
+
+        # Store all validation scores for comparison.
+        self.all_validation_scores = []
+
+        self.header = None
+
+    def fit(self, X_train, y_train):
+        """Build N random trees and keep the M most accurate trees."""
+
+        # Check that the parameters are valid.
+        if not 1 <= self.M <= self.N:
+            raise ValueError("M must be between 1 and N")
+
+        if self.F < 1:
+            raise ValueError("F must be at least 1")
+
+        if len(X_train) < 2:
+            raise ValueError("At least two training instances are required")
+
+        # Reset the forest so calling fit again does not  keep trees from a previous training session.
+        self.trees = []
+        self.validation_scores = []
+        self.all_validation_scores = []
+
+        # Create a random generator for reproducible results.
+        rng = np.random.default_rng(self.random_state)
+
+        # Create attribute names based on column positions.
+        self.header = [
+            "att" + str(i)
+            for i in range(len(X_train[0]))
+        ]
+
+        # Store each generated tree with its validation accuracy.
+        candidates = []
+
+        # Generate N randomized decision trees.
+        for i in range(self.N):
+
+            # Generate a different seed for each bootstrap sample.
+            # This allows each tree to learn from different data.
+            while True:
+                seed = int(rng.integers(0, 2**32))
+
+                X_sample, X_validation, y_sample, y_validation = (
+                    myevaluation.bootstrap_sample(
+                        X_train, y_train, random_state=seed
+                    )
+                )
+
+                # Make sure there are validation instances.
+                # Without them, we cannot calculate accuracy.
+                if len(X_validation) > 0:
+                    break
+
+            # Find the possible values of each attribute
+            # Using only the current bootstrap training sample.
+            attribute_domains = {}
+
+            for j in range(len(self.header)):
+                values = set()
+
+                for row in X_sample:
+                    values.add(row[j])
+
+                attribute_domains[self.header[j]] = sorted(values)
+
+            # Combine the training attributes and class labels
+            # Because TDIDT expects the label at the end of each row.
+            train = []
+
+            for j in range(len(X_sample)):
+                train.append(X_sample[j] + [y_sample[j]])
+
+            # Set the header and domains for the TDIDT algorithm.
+            myutils.header = self.header
+            myutils.attribute_domains = attribute_domains
+
+            # Build a randomized decision tree.
+            # At each node, TDIDT considers up to F random attributes and selects the one with lowest entropy.
+            tree = myutils.tdidt(
+                train, self.header.copy(), self.F, rng
+            )
+
+            # Evaluate this tree using the out-of-bag instances.
+            # These instances were not selected for its training set.
+            y_predicted = []
+
+            for instance in X_validation:
+                prediction = myutils.tdidt_predict(tree, instance)
+                y_predicted.append(prediction)
+
+            # Calculate how accurately this tree predicts its validation instances.
+            accuracy = myevaluation.accuracy_score(
+                y_validation, y_predicted
+            )
+
+            # Store the tree and its validation accuracy.
+            candidates.append((accuracy, tree))
+            self.all_validation_scores.append(accuracy)
+
+        # Sort the trees from highest to lowest validation accuracy.
+        candidates.sort(key=lambda item: item[0], reverse=True)
+
+        # Keep only the M most accurate trees.
+        # These trees will form the final Random Forest.
+        for accuracy, tree in candidates[:self.M]:
+            self.trees.append(tree)
+            self.validation_scores.append(accuracy)
+
+    def predict(self, X_test):
+        """Predict class labels using majority voting."""
+
+        # Make sure the forest has trees before making predictions.
+        if len(self.trees) == 0:
+            raise ValueError("Random Forest has not been trained")
+
+        # Set the attribute names so TDIDT can find the correct column in each test instance.
+        myutils.header = self.header
+
+        y_predicted = []
+
+        for instance in X_test:
+ 
+            votes = {}
+
+            # Each tree makes one prediction for this instance.
+            for tree in self.trees:
+                prediction = myutils.tdidt_predict(tree, instance)
+
+                # Add one vote to the predicted class.
+                if prediction not in votes:
+                    votes[prediction] = 0
+
+                votes[prediction] += 1
+
+            # Choose the class with the most votes.
+            # If two classes have the same number of votes, choose the first class in sorted order.
+            predicted_label = max(sorted(votes), key=votes.get)
+
+            y_predicted.append(predicted_label)
+
         return y_predicted
