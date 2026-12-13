@@ -270,7 +270,7 @@ def test_random_forest_predict():
     # The final prediction should be 1.
     expected = [0, 1]
 
-    # Make sure the forest chooses the classwith the most votes for each instance.
+    # Make sure the forest chooses the class with the most votes for each instance.
     assert clf.predict(X_test) == expected
 
 def test_random_forest_complete():

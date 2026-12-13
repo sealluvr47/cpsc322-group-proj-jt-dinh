@@ -1,0 +1,10 @@
+Classifier,Experiment,TN,FP,FN,TP
+Decision Tree,A,72778,0,11782,0
+Decision Tree,B,72778,0,11782,0
+Decision Tree,C,71357,1421,10161,1621
+Random Forest,A,72778,0,11782,0
+Random Forest,B,72778,0,11782,0
+Random Forest,C,71464,1314,10228,1554
+Naive Bayes,A,72778,0,11782,0
+Naive Bayes,B,68659,4119,8887,2895
+Naive Bayes,C,65919,6859,6831,4951
