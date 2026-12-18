@@ -513,4 +513,36 @@ def classification_report(y_true, y_pred, labels=None, pos_label=None):
         }
     return report
 
-    
+def macro_metrics(y_true, y_pred, labels=None):
+    """Calculate macro precision, recall, and F1 score.
+
+    Each class receives equal importance, regardless
+    of the number of instances in that class.
+    """
+    if labels is None:
+        labels = sorted(set(y_true) | set(y_pred))
+
+    # Calculate the metrics for each class
+    precision_scores = []
+    recall_scores = []
+    f1_scores = []
+
+    for label in labels:
+        precision_scores.append(
+            binary_precision_score(y_true, y_pred, pos_label=label)
+        )
+
+        recall_scores.append(
+            binary_recall_score(y_true, y_pred, pos_label=label)
+        )
+
+        f1_scores.append(
+            binary_f1_score(y_true, y_pred, pos_label=label)
+        )
+
+    # Calculate the average across all classes
+    macro_precision = sum(precision_scores) / len(labels)
+    macro_recall = sum(recall_scores) / len(labels)
+    macro_f1 = sum(f1_scores) / len(labels)
+
+    return macro_precision, macro_recall, macro_f1
