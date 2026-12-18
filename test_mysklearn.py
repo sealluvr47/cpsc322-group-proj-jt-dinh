@@ -18,6 +18,7 @@ from mysklearn import myevaluation
 from mysklearn.myclassifiers import MyNaiveBayesClassifier
 from mysklearn.myclassifiers import MyDecisionTreeClassifier
 from mysklearn.myclassifiers import MyRandomForestClassifier
+from mysklearn import myevaluation
 
 
 header = ["id", "a", "b", "c"]
@@ -1656,3 +1657,15 @@ def test_random_forest_tie():
     ]
 
     assert clf.predict([[0]]) == [0]
+
+def test_macro_metrics():
+    y_true = [0, 0, 0, 1]
+    y_pred = [0, 0, 0, 0]
+
+    precision, recall, f1 = myevaluation.macro_metrics(
+        y_true, y_pred, labels=[0, 1]
+    )
+
+    assert np.isclose(precision, 0.375)
+    assert np.isclose(recall, 0.5)
+    assert np.isclose(f1, 3 / 7)
